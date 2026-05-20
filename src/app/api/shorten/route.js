@@ -81,8 +81,20 @@ export async function POST(request) {
     
     console.log(`🔗 URL Created: ${shortCode} -> ${originalUrl} ${userId ? `(User: ${userId})` : '(Guest)'}`);
     
-    // Use the production domain as requested, or override with env variable if needed
-    const shortDomain = process.env.CUSTOM_SHORT_DOMAIN || 'https://shorteen.vercel.app';
+    // Use the custom short domain if set, otherwise fallback to the current dynamic origin (host) of the request
+    let shortDomain = process.env.CUSTOM_SHORT_DOMAIN;
+    
+    if (!shortDomain || shortDomain.trim() === '' || shortDomain.trim() === 'shorteen') {
+      const host = request.headers.get('host') || 'shorteen.vercel.app';
+      const protocol = request.headers.get('x-forwarded-proto') || (host.includes('localhost') ? 'http' : 'https');
+      shortDomain = `${protocol}://${host}`;
+    } else {
+      shortDomain = shortDomain.trim();
+      if (!shortDomain.startsWith('http://') && !shortDomain.startsWith('https://')) {
+        shortDomain = `https://${shortDomain}`;
+      }
+    }
+    
     const shortUrl = `${shortDomain}/${shortCode}`;
     
     return NextResponse.json({
